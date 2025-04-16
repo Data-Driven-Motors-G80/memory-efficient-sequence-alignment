@@ -1,3 +1,5 @@
+import sys
+
 #bounds of the length of
 MAX_LENGTH = 2000 
 #hard code mismatch penalty and gap penalty 
@@ -33,43 +35,99 @@ def read_input(filename):
     base_string2 = lines[i]
     indices2 = [int(x) for x in lines[i+1:]]
 
- 
     generated_string1 = generate_strings(base_string1, indices1)
     generated_string2 = generate_strings(base_string2, indices2)
-
-    print("Final expanded string 1:", generated_string1)
-    print("Final expanded string 2:", generated_string2)
 
     return generated_string1, generated_string2
 
 def sequence_alignment(string1, string2, delta, alpha):
-  sizeofstring1, sizeofstring2 = len(string1), len(string2)
-  
-  #create a dp table and initialized everything to -0
-  dp = [[0] * (sizeofstring2 + 1) for _ in range(sizeofstring1 + 1)]
-  
-  # initialized the base cases which is i* delta and j* delta
-  for i in range(sizeofstring1 + 1):
-      dp[i][0] = i * delta
-  for j in range(sizeofstring2 + 1):
-      dp[0][j] = j * delta
-  
-
-  for i in range(1, sizeofstring1 + 1):
-      for j in range(1, sizeofstring2 + 1):
-          try:
-              mismatch_cost = alpha[(string1[i - 1], string2[j - 1])]
-          except KeyError:
-              mismatch_cost = float('inf')
-          dp[i][j] = min(
-              dp[i - 1][j - 1] + mismatch_cost,  #theres a mismatch 
-              dp[i - 1][j] + delta, #adds a gap to first string
-              dp[i][j - 1] + delta  #adds a gap in the second string 
-          )
-  
-  return dp[sizeofstring1][sizeofstring2]
+    sizeofstring1, sizeofstring2 = len(string1), len(string2)
+    
+   #create a dp table and initialized everything to 0
+    dp = [[0] * (sizeofstring2 + 1) for i in range(sizeofstring1 + 1)]
+    # created a backtrack matrix to keep track of decisions made while filling out the dp table
+    backtrace = [[0] * (sizeofstring2 + 1) for i in range(sizeofstring1 + 1)]
+    
+    # initialized the base cases which is i* delta and j* delta
+    for i in range(sizeofstring1 + 1):
+        dp[i][0] = i * delta
+        backtrace[i][0] = 1  
+    for j in range(sizeofstring2 + 1):
+        dp[0][j] = j * delta
+        backtrace[0][j] = 2 
+    
+    # fills in the DP table
+    for i in range(1, sizeofstring1 + 1):
+        for j in range(1, sizeofstring2 + 1):
+            mismatch_cost = alpha.get((string1[i-1], string2[j-1]), float('inf'))
+            
+            diagonal_cost = dp[i-1][j-1] + mismatch_cost #mismatch
+            left_cost = dp[i][j-1] + delta #adds a gap to the first string
+            up_cost = dp[i-1][j] + delta #adds a gap to the second string 
+            
+            # finds the  minimum cost and store the decision
+            # prioritizes matches/mismatches over gaps when costs are equal
+            if diagonal_cost <= left_cost and diagonal_cost <= up_cost:
+                dp[i][j] = diagonal_cost
+                backtrace[i][j] = 0  # move diagonal from (i,j) to (i-1,j-1)
+            elif left_cost <= up_cost:
+                dp[i][j] = left_cost
+                backtrace[i][j] = 2  # move left in the dp table 
+            else:
+                dp[i][j] = up_cost
+                backtrace[i][j] = 1  # move up in the dp table 
+    
+    # reconstruct the alignment
+    align1, align2 = [], []
+    i, j = sizeofstring1, sizeofstring2
+    
+    # backtrack from bottom-right to top-left
+    while i > 0 or j > 0:
+        if i > 0 and j > 0 and backtrace[i][j] == 0: # move diagonal from (i,j) to (i-1,j-1)
+            align1.append(string1[i-1])
+            align2.append(string2[j-1])
+            i -= 1
+            j -= 1
+        elif backtrace[i][j] == 2:  # move left in the dp table 
+            align1.append('_')
+            align2.append(string2[j-1])
+            j -= 1
+        else:  # move up in the dp table 
+            align1.append(string1[i-1])
+            align2.append('_')
+            i -= 1
+    
+    # add any remaining characters from the beginning
+    while i > 0: # if there is a remaining character from string 1 just add a gap to the second string
+        align1.append(string1[i-1])
+        align2.append('_')
+        i -= 1
+    while j > 0: #add a gap to the 1st string a
+        align1.append('_')
+        align2.append(string2[j-1])
+        j -= 1
+    
+    # reverse and combines  the alignments
+    align1 = ''.join(reversed(align1))
+    align2 = ''.join(reversed(align2))
+    
+    return dp[sizeofstring1][sizeofstring2], align1, align2
 
 if __name__ == "__main__":
-  generated_string1, generated_string2 = read_input('input.txt')
-  alignment_cost = sequence_alignment(generated_string1, generated_string2, delta, alpha)
-  print(f"Minimum alignment cost: {alignment_cost}")
+    
+    #makes sure there is only two command line arguments 
+    if len(sys.argv) != 3:
+        sys.exit(1)
+
+    input_file = sys.argv[1]
+    output_file = sys.argv[2]
+
+    # reads the input and compute alignment
+    string1, string2 = read_input(input_file)
+    cost, align1, align2 = sequence_alignment(string1, string2, delta, alpha)
+
+    # writes the results to output file
+    with open(output_file, 'w') as f:
+        f.write(f"{cost}\n")
+        f.write(f"{align1}\n")
+        f.write(f"{align2}\n")

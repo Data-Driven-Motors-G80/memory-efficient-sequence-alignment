@@ -1,4 +1,6 @@
 import sys
+import time
+import psutil
 
 #bounds of the length of
 MAX_LENGTH = 2000 
@@ -10,6 +12,19 @@ alpha = {
     ('G', 'A'): 48,  ('G', 'C'): 118, ('G', 'G'): 0,   ('G', 'T'): 110,
     ('T', 'A'): 94,  ('T', 'C'): 48,  ('T', 'G'): 110, ('T', 'T'): 0
 }
+
+def process_memory():
+    process = psutil.Process()
+    memory_info = process.memory_info()
+    memory_consumed = int(memory_info.rss / 1024)  # in KB
+    return memory_consumed
+
+def time_wrapper(func, *args):
+    start_time = time.time()
+    result = func(*args)
+    end_time = time.time()
+    time_taken = (end_time - start_time) * 1000  # in milliseconds
+    return result, int(time_taken)
 
 def generate_strings(base_string, indices):
     for index in indices:
@@ -124,10 +139,14 @@ if __name__ == "__main__":
 
     # reads the input and compute alignment
     string1, string2 = read_input(input_file)
-    cost, align1, align2 = sequence_alignment(string1, string2, delta, alpha)
+     # Measure time and memory
+    (cost, align1, align2), time_taken = time_wrapper(sequence_alignment, string1, string2, delta, alpha)
+    memory_consumed = process_memory()
 
     # writes the results to output file
     with open(output_file, 'w') as f:
         f.write(f"{cost}\n")
         f.write(f"{align1}\n")
         f.write(f"{align2}\n")
+        f.write(f"{time_taken} \n")
+        f.write(f"{memory_consumed}\n")

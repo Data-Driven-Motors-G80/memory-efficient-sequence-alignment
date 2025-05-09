@@ -2,9 +2,10 @@ import sys
 import time
 import psutil
 
-#bounds of the length of
+# bounds of the length of input
 MAX_LENGTH = 2000 
-#hard code mismatch penalty and gap penalty 
+MAX_INDEX = 10
+# hard code mismatch penalty and gap penalty 
 delta = 30 
 alpha = {
     ('A', 'A'): 0,   ('A', 'C'): 110, ('A', 'G'): 48,  ('A', 'T'): 94,
@@ -28,7 +29,7 @@ def time_wrapper(func, *args):
 
 def generate_strings(base_string, indices):
     for index in indices:
-        #insert after index + 1
+        # insert after index + 1
         insert_pos = index + 1 
         # base = base[:index + 1] + base + base[index + 1:]
         base_string = base_string[:insert_pos] + base_string + base_string[insert_pos:]
@@ -46,19 +47,28 @@ def read_input(filename):
         indices1.append(int(lines[i]))
         i += 1
 
-    #this is the second base strings
+    # this is the second base strings
     base_string2 = lines[i]
     indices2 = [int(x) for x in lines[i+1:]]
-
+    # validate input
+    if len(base_string1) > MAX_LENGTH or len(base_string2) > MAX_LENGTH:
+        print("Error: Base string length exceeds allowed maximum.")
+        sys.exit(1)
+    if len(indices1) > MAX_INDEX or len(indices2) > MAX_INDEX:
+        print("Error: Number of indices exceeds allowed maximum.")
+        sys.exit(1)
     generated_string1 = generate_strings(base_string1, indices1)
     generated_string2 = generate_strings(base_string2, indices2)
-
+    # validate generated string length
+    if len(generated_string1) > MAX_LENGTH or len(generated_string2) > MAX_LENGTH:
+        print("Error: Generated string length exceeds allowed maximum.")
+        sys.exit(1)
     return generated_string1, generated_string2
 
 def sequence_alignment(string1, string2, delta, alpha):
     sizeofstring1, sizeofstring2 = len(string1), len(string2)
     
-   #create a dp table and initialized everything to 0
+    # create a dp table and initialized everything to 0
     dp = [[0] * (sizeofstring2 + 1) for i in range(sizeofstring1 + 1)]
     # created a backtrack matrix to keep track of decisions made while filling out the dp table
     backtrace = [[0] * (sizeofstring2 + 1) for i in range(sizeofstring1 + 1)]
@@ -117,7 +127,7 @@ def sequence_alignment(string1, string2, delta, alpha):
         align1.append(string1[i-1])
         align2.append('_')
         i -= 1
-    while j > 0: #add a gap to the 1st string a
+    while j > 0: # add a gap to the 1st string a
         align1.append('_')
         align2.append(string2[j-1])
         j -= 1
@@ -130,8 +140,9 @@ def sequence_alignment(string1, string2, delta, alpha):
 
 if __name__ == "__main__":
     
-    #makes sure there is only two command line arguments 
+    # makes sure there is only two command line arguments 
     if len(sys.argv) != 3:
+        print("Usage: python3 basic3.py <input_file> <output_file>")
         sys.exit(1)
 
     input_file = sys.argv[1]
@@ -139,14 +150,17 @@ if __name__ == "__main__":
 
     # reads the input and compute alignment
     string1, string2 = read_input(input_file)
-     # Measure time and memory
+    # Measure time and memory
+    start_mem = process_memory()
     (cost, align1, align2), time_taken = time_wrapper(sequence_alignment, string1, string2, delta, alpha)
-    memory_consumed = process_memory()
+    end_mem = process_memory()
+    memory_consumed = end_mem - start_mem
 
     # writes the results to output file
     with open(output_file, 'w') as f:
         f.write(f"{cost}\n")
         f.write(f"{align1}\n")
         f.write(f"{align2}\n")
-        f.write(f"{time_taken} \n")
-        f.write(f"{memory_consumed}\n")
+        f.write(f"Time taken: {time_taken} ms\n")
+        f.write(f"Memory used: {memory_consumed} kb\n")
+

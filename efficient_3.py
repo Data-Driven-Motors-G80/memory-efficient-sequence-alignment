@@ -1,14 +1,15 @@
 import sys
 import time
 import platform
-
+import psutil
 if platform.system() == 'Windows':
     import tracemalloc
 else:
     import resource
-   
-# bounds of the length of
-MAX_LENGTH = 2000 
+    
+# bounds of the length of input
+MAX_LENGTH = 20000 
+MAX_INDEX = 20
 # hard code mismatch penalty and gap penalty 
 delta = 30 
 alpha = {
@@ -26,8 +27,16 @@ def process_memory():
         return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024
     else:
         # windows
-        return tracemalloc.get_traced_memory()[1] // 1024
-    
+        process = psutil.Process()
+        memory_info = process.memory_info()
+        memory_consumed = int(memory_info.rss / 1024)  # in KB
+        return memory_consumed
+def time_wrapper(func, *args):
+    start_time = time.time()
+    result = func(*args)
+    end_time = time.time()
+    time_taken = (end_time - start_time) * 1000  # in milliseconds
+    return result, int(time_taken)
 def generate_strings(base_string, indices):
     for index in indices:
         # insert after index + 1
@@ -51,10 +60,19 @@ def read_input(filename):
     # this is the second base strings
     base_string2 = lines[i]
     indices2 = [int(x) for x in lines[i+1:]]
-
+    # validate input
+    if len(base_string1) > MAX_LENGTH or len(base_string2) > MAX_LENGTH:
+        print("Error: Base string length exceeds allowed maximum.")
+        sys.exit(1)
+    if len(indices1) > MAX_INDEX or len(indices2) > MAX_INDEX:
+        print("Error: Number of indices exceeds allowed maximum.")
+        sys.exit(1)
     generated_string1 = generate_strings(base_string1, indices1)
     generated_string2 = generate_strings(base_string2, indices2)
-
+    # validate generated string length
+    if len(generated_string1) > MAX_LENGTH or len(generated_string2) > MAX_LENGTH:
+        print("Error: Generated string length exceeds allowed maximum.")
+        sys.exit(1)
     return generated_string1, generated_string2
 
 
@@ -216,12 +234,14 @@ if __name__ == "__main__":
 
     # reads the input and compute alignment
     string1, string2 = read_input(input_file)
-    align1, align2, cost = memory_efficient_alignment(string1, string2, delta, alpha)
-
-    # calculate metrics
-    end_time = time.time()
+#     align1, align2, cost = memory_efficient_alignment(string1, string2, delta, alpha)
+    start_mem = process_memory()
+    (align1, align2, cost), total_time = time_wrapper(memory_efficient_alignment, string1, string2, delta, alpha)
     end_mem = process_memory()
-    total_time = (end_time - start_time) * 1000  # milliseconds
+    # calculate metrics
+#     end_time = time.time()
+    end_mem = process_memory()
+#     total_time = (end_time - start_time) * 1000  # milliseconds
     total_mem = end_mem - start_mem  # kb
 
     # writes the results to output file

@@ -240,7 +240,6 @@ if __name__ == "__main__":
     end_mem = process_memory()
     # calculate metrics
 #     end_time = time.time()
-    end_mem = process_memory()
 #     total_time = (end_time - start_time) * 1000  # milliseconds
     total_mem = end_mem - start_mem  # kb
 

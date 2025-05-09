@@ -43,8 +43,10 @@ def get_problem_size(input_path):
 def parse_basic_output(output_path):
     with open(output_path, 'r') as f:
         lines = [line.strip() for line in f if line.strip()]
-    time_ms = float(lines[-2].split()[0])
-    mem_kb = float(lines[-1])
+    time_line = [l for l in lines if l.startswith('Time taken:')][0]
+    mem_line = [l for l in lines if l.startswith('Memory used:')][0]
+    time_ms = float(time_line.split(':')[1].split()[0])
+    mem_kb = float(mem_line.split(':')[1].split()[0])
     return time_ms, mem_kb
 
 def parse_efficient_output(output_path):

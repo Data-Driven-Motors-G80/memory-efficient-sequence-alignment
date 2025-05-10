@@ -229,8 +229,8 @@ if __name__ == "__main__":
     output_file = sys.argv[2]
 
     # start measurements
-    start_time = time.time()
-    start_mem = process_memory()
+#     start_time = time.time()
+#     start_mem = process_memory()
 
     # reads the input and compute alignment
     string1, string2 = read_input(input_file)

@@ -2,4 +2,4 @@
 CCAC_CAG_G
 _CATGCA_TG
 Time taken: 1.00 ms
-Memory used: 17.0 kb
+Memory used: 24.0 kb

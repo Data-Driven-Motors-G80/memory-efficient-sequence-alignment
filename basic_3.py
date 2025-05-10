@@ -59,10 +59,6 @@ def read_input(filename):
         sys.exit(1)
     generated_string1 = generate_strings(base_string1, indices1)
     generated_string2 = generate_strings(base_string2, indices2)
-    # validate generated string length
-    if len(generated_string1) > MAX_LENGTH or len(generated_string2) > MAX_LENGTH:
-        print("Error: Generated string length exceeds allowed maximum.")
-        sys.exit(1)
     return generated_string1, generated_string2
 
 def sequence_alignment(string1, string2, delta, alpha):

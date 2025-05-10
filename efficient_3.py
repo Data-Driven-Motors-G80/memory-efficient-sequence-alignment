@@ -248,5 +248,5 @@ if __name__ == "__main__":
         f.write(f"{cost}\n")
         f.write(f"{align1}\n")
         f.write(f"{align2}\n")
-        f.write(f"Time taken: {total_time:.2f} ms\n")
-        f.write(f"Memory used: {total_mem:.1f} kb\n")
+        f.write(f"{total_time:.2f}\n")
+        f.write(f"{total_mem:.1f}\n")

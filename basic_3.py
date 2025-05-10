@@ -161,6 +161,6 @@ if __name__ == "__main__":
         f.write(f"{cost}\n")
         f.write(f"{align1}\n")
         f.write(f"{align2}\n")
-        f.write(f"Time taken: {time_taken} ms\n")
-        f.write(f"Memory used: {memory_consumed} kb\n")
+        f.write(f"{time_taken} \n")
+        f.write(f"{memory_consumed}\n")
 
